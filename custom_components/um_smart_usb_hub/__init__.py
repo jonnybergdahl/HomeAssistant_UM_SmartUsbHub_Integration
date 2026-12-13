@@ -11,7 +11,7 @@ from homeassistant.helpers.typing import ConfigType
 from .api import PORT_COUNT, UsbHubClient
 from .const import DOMAIN
 from .coordinator import UsbHubConfigEntry, UsbHubCoordinator
-from .entity import hub_device_info, port_device_name
+from .entity import hub_device_fields, port_device_name
 from .services import async_setup_services
 
 PLATFORMS: list[Platform] = [
@@ -43,7 +43,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: UsbHubConfigEntry) -> bo
     # Register the hub device first so port devices can point at it.
     device_registry = dr.async_get(hass)
     hub_device = device_registry.async_get_or_create(
-        config_entry_id=entry.entry_id, **hub_device_info(coordinator)
+        config_entry_id=entry.entry_id, **hub_device_fields(coordinator)
     )
     coordinator.hub_device_id = hub_device.id
 

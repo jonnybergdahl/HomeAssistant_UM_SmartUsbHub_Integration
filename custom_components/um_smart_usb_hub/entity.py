@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
+from typing import Any
 
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import (
@@ -55,21 +56,30 @@ def async_add_feature_entities(
         entry.async_on_unload(coordinator.async_add_listener(_add_supported))
 
 
-def hub_device_info(coordinator: UsbHubCoordinator) -> DeviceInfo:
-    """Device info for the hub itself."""
+def hub_device_fields(coordinator: UsbHubCoordinator) -> dict[str, Any]:
+    """Device registry fields for the hub itself, as a plain dict.
+
+    `device_registry.async_get_or_create` takes these as keyword arguments;
+    unpacking a `DeviceInfo` there is deprecated.
+    """
     hub = coordinator.data.hub
-    info = DeviceInfo(
-        identifiers={(DOMAIN, coordinator.hostname)},
-        name=hub.name,
-        manufacturer=MANUFACTURER,
-        model=MODEL,
-        sw_version=hub.fw,
-        configuration_url=f"http://{coordinator.client.host}",
-    )
+    fields: dict[str, Any] = {
+        "identifiers": {(DOMAIN, coordinator.hostname)},
+        "name": hub.name,
+        "manufacturer": MANUFACTURER,
+        "model": MODEL,
+        "sw_version": hub.fw,
+        "configuration_url": f"http://{coordinator.client.host}",
+    }
     if hub.mac:
         # Same normalisation as ESPHome, so both integrations share one device.
-        info["connections"] = {(CONNECTION_NETWORK_MAC, format_mac(hub.mac))}
-    return info
+        fields["connections"] = {(CONNECTION_NETWORK_MAC, format_mac(hub.mac))}
+    return fields
+
+
+def hub_device_info(coordinator: UsbHubCoordinator) -> DeviceInfo:
+    """Device info for the hub itself."""
+    return DeviceInfo(**hub_device_fields(coordinator))
 
 
 def port_device_name(hub_name: str, port: PortState) -> str:
@@ -80,15 +90,16 @@ def port_device_name(hub_name: str, port: PortState) -> str:
 
 def port_device_info(coordinator: UsbHubCoordinator, n: int) -> DeviceInfo:
     """Device info for one port's sub-device."""
-    info = DeviceInfo(
+    extra: dict[str, Any] = {}
+    if coordinator.hub_device_id is not None:
+        extra["via_device_id"] = coordinator.hub_device_id
+    return DeviceInfo(
         identifiers={(DOMAIN, f"{coordinator.hostname}_port{n}")},
         name=port_device_name(coordinator.data.hub.name, coordinator.data.port(n)),
         manufacturer=MANUFACTURER,
         model=f"{MODEL} port",
+        **extra,
     )
-    if coordinator.hub_device_id is not None:
-        info["via_device_id"] = coordinator.hub_device_id
-    return info
 
 
 class UsbHubEntity(CoordinatorEntity[UsbHubCoordinator]):
