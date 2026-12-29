@@ -12,11 +12,11 @@ on-hub schedules.
 - One device for the hub, plus one child device per port, named after the port's
   name on the hub
 - Hub firmware 2.3.0 or newer is recommended. Discovery, the ESP32-S3 USB switch,
-  the Reboot button and the user button settings need it. Older firmware works
+  the Restart button and the user button settings need it. Older firmware works
   with everything else. After a firmware upgrade the new entities appear on the
   next poll, without reloading the integration.
 
-![The integration page with the hub and its six port devices](docs/images/integration.png)
+![The integration page with the hub and its six ports as child devices](docs/images/integration.png)
 
 ## Installation
 
@@ -80,14 +80,14 @@ You can also set it up manually:
 | ESP32-S3 USB | Config, firmware 2.3.0+. Off disconnects the hub's own ESP32-S3 from its internal USB, so a firmware upload meant for a device on a port can't flash the hub by mistake. The ports aren't affected |
 | Disconnect ESP32-S3 USB on boot | Config, firmware 2.3.0+. Start the hub with the ESP32-S3 disconnected |
 | User button single / double / long press | Config, firmware 2.3.0+. What each kind of press does. Choosing an action another press already has moves it, and that press is set to Do nothing |
-| Restart | Config, firmware 2.3.0+. Reboots the hub; it's back after a few seconds |
+| Restart | Config, firmware 2.3.0+. Restarts the hub; it's back after a few seconds |
 | Last restart, Reset reason, Clock synced, Hardware problem | Diagnostic |
 | WiFi signal, IP address, SSID, Free memory | Diagnostic, disabled by default |
 | UTC offset, Measurement averaging, Detect location, ESPHome API | Config, disabled by default |
 
 <p>
   <img src="docs/images/hub_controls_sensors.png" alt="Hub device: controls and sensors" width="320">
-  <img src="docs/images/hub_configuration_diagnostic.png" alt="Hub device: configuration, diagnostics and the six port devices" width="320">
+  <img src="docs/images/hub_configuration_diagnostic.png" alt="Hub device: configuration and diagnostics" width="320">
 </p>
 
 ### Each port
@@ -108,8 +108,7 @@ You can also set it up manually:
 <img src="docs/images/port_device.png" alt="Port 1 device page with a device plugged in" width="320">
 
 The integration is translated to English and Swedish, and follows your Home
-Assistant language. The tables here use the English names. Some labels in the
-screenshots are in Swedish.
+Assistant language. The tables and screenshots here use the English names.
 
 The port power sensors report mW and can be used as the source for a
 [Riemann sum integral](https://www.home-assistant.io/integrations/integration/)
