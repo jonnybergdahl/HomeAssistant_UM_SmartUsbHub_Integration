@@ -8,6 +8,7 @@ from typing import Any
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import (
     CONNECTION_NETWORK_MAC,
+    ChildDeviceInfo,
     DeviceInfo,
     format_mac,
 )
@@ -82,23 +83,31 @@ def hub_device_info(coordinator: UsbHubCoordinator) -> DeviceInfo:
     return DeviceInfo(**hub_device_fields(coordinator))
 
 
-def port_device_name(hub_name: str, port: PortState) -> str:
-    """Name of a port's sub-device, following the name set on the hub."""
-    base = f"{hub_name} Port {port.n}"
+def port_device_name(port: PortState) -> str:
+    """Name of a port's child device, following the name set on the hub.
+
+    Without the hub's name: Home Assistant adds the parent's name where needed.
+    """
+    base = f"Port {port.n}"
     return f"{base} ({port.name})" if port.name else base
 
 
-def port_device_info(coordinator: UsbHubCoordinator, n: int) -> DeviceInfo:
-    """Device info for one port's sub-device."""
-    extra: dict[str, Any] = {}
-    if coordinator.hub_device_id is not None:
-        extra["via_device_id"] = coordinator.hub_device_id
-    return DeviceInfo(
-        identifiers={(DOMAIN, f"{coordinator.hostname}_port{n}")},
-        name=port_device_name(coordinator.data.hub.name, coordinator.data.port(n)),
-        manufacturer=MANUFACTURER,
-        model=f"{MODEL} port",
-        **extra,
+def port_device_identifier(coordinator: UsbHubCoordinator, n: int) -> tuple[str, str]:
+    """Device registry identifier of a port.
+
+    Unchanged since 0.1.0, where ports were main devices linked with
+    `via_device_id`: Home Assistant finds those by it and converts them to
+    child devices with their device ids kept.
+    """
+    return (DOMAIN, f"{coordinator.hostname}_port{n}")
+
+
+def port_device_info(coordinator: UsbHubCoordinator, n: int) -> ChildDeviceInfo:
+    """Device info for one port, a child device of the hub."""
+    return ChildDeviceInfo(
+        identifiers={port_device_identifier(coordinator, n)},
+        name=port_device_name(coordinator.data.port(n)),
+        parent_device_id=coordinator.hub_device_id,
     )
 
 
@@ -115,7 +124,7 @@ class UsbHubEntity(CoordinatorEntity[UsbHubCoordinator]):
 
 
 class UsbHubPortEntity(CoordinatorEntity[UsbHubCoordinator]):
-    """An entity on one port's sub-device."""
+    """An entity on one port's child device."""
 
     _attr_has_entity_name = True
 

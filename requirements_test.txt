@@ -1,2 +1,5 @@
 pytest-homeassistant-custom-component
+# Used by the tests but not pinned by the package above. Keep it at the version in
+# homeassistant/components/bluetooth/manifest.json.
+habluetooth==7.1.2
 ruff

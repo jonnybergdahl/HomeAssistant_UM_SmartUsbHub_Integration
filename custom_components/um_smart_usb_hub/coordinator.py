@@ -72,9 +72,9 @@ class UsbHubCoordinator(DataUpdateCoordinator[UsbHubData]):
         # (power_mode, names, schedules).
         self.write_lock = asyncio.Lock()
         self._slow_refreshed: float | None = None
-        # Registry id of the hub device; set during setup, before the platforms
-        # load, so port devices can link to it.
-        self.hub_device_id: str | None = None
+        # Registry id of the hub device, the parent of the port devices. Set
+        # during setup, before the platforms load.
+        self.hub_device_id: str
 
     @property
     def hostname(self) -> str:

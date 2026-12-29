@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_ENTITY_ID, STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant
@@ -45,22 +47,100 @@ async def test_devices(
     setup_integration: MockConfigEntry,
     device_registry: dr.DeviceRegistry,
 ) -> None:
-    devices = {
-        ident: device
-        for device in dr.async_entries_for_config_entry(
-            device_registry, setup_integration.entry_id
-        )
-        for domain, ident in device.identifiers
-        if domain == DOMAIN
-    }
-    assert len(devices) == 7
-    hub = devices["usb-hub"]
+    # The hub is the only main device; the ports are its children.
+    (hub,) = dr.async_entries_for_config_entry(
+        device_registry, setup_integration.entry_id
+    )
+    assert hub.identifiers == {(DOMAIN, "usb-hub")}
     assert hub.sw_version == "2.3.0"
     assert hub.manufacturer == "Unexpected Maker"
-    for n in range(1, 7):
-        port = devices[f"usb-hub_port{n}"]
-        assert port.via_device_id == hub.id
-        assert port.name == f"Smart USB Hub Port {n}"
+    ports = {
+        ident: port
+        for port in dr.async_entries_for_parent_device(device_registry, hub.id)
+        for _domain, ident in port.identifiers
+    }
+    assert {ident: port.name for ident, port in ports.items()} == {
+        f"usb-hub_port{n}": f"Port {n}" for n in range(1, 7)
+    }
+
+
+async def test_upgrade_converts_port_devices(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    mock_hub: AiohttpClientMocker,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Port devices from 0.2.0 and older become children and keep their settings."""
+    config_entry.add_to_hass(hass)
+    hub = device_registry.async_get_or_create(
+        config_entry_id=config_entry.entry_id,
+        identifiers={(DOMAIN, "usb-hub")},
+        name="Smart USB Hub",
+    )
+    old = device_registry.async_get_or_create(
+        config_entry_id=config_entry.entry_id,
+        identifiers={(DOMAIN, "usb-hub_port1")},
+        name="Smart USB Hub Port 1",
+        manufacturer="Unexpected Maker",
+        model="Smart USB Hub 6 port",
+        via_device_id=hub.id,
+    )
+    device_registry.async_update_device(
+        old.id, area_id="office", name_by_user="Printer", labels={"usb"}
+    )
+    switch = entity_registry.async_get_or_create(
+        "switch",
+        DOMAIN,
+        "usb-hub_port1_power",
+        config_entry=config_entry,
+        device_id=old.id,
+        suggested_object_id="my_printer",
+    )
+    # A restart: the devices weren't registered during this run.
+    device_registry._live_device_ids.clear()
+
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    port = device_registry.async_get_child_device_by_identifier(
+        (DOMAIN, "usb-hub_port1"), config_entry.entry_id
+    )
+    assert port.id == old.id
+    assert port.parent_device_id == hub.id
+    assert (port.area_id, port.name_by_user, port.labels) == (
+        "office",
+        "Printer",
+        {"usb"},
+    )
+    assert port.name == "Port 1"
+    assert entity_registry.async_get(switch.entity_id).device_id == old.id
+    assert hass.states.get(switch.entity_id).state == STATE_ON
+
+
+async def test_device_names_follow_hub(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    device_registry: dr.DeviceRegistry,
+) -> None:
+    """Names and firmware changed on the hub reach the hub and port devices."""
+    coordinator = setup_integration.runtime_data
+    data = coordinator.data
+    coordinator.async_set_updated_data(
+        replace(
+            data,
+            hub=replace(data.hub, name="Desk hub", fw="2.4.0"),
+            ports=[replace(p, name="Pi") if p.n == 2 else p for p in data.ports],
+        )
+    )
+    await hass.async_block_till_done()
+    hub = device_registry.async_get(coordinator.hub_device_id)
+    assert (hub.name, hub.sw_version) == ("Desk hub", "2.4.0")
+    names = {
+        port.name
+        for port in dr.async_entries_for_parent_device(device_registry, hub.id)
+    }
+    assert names == {"Port 1", "Port 2 (Pi)", *(f"Port {n}" for n in range(3, 7))}
 
 
 async def test_states(hass: HomeAssistant, setup_integration: MockConfigEntry) -> None:

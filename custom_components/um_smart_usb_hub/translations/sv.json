@@ -1,0 +1,358 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Lägg till en UM Smart USB Hub via dess REST API.",
+        "data": {
+          "host": "Värd"
+        },
+        "data_description": {
+          "host": "Hubbens värdnamn eller IP-adress, till exempel usb-hub.local eller 192.168.1.50. Använd IP-adressen om Home Assistant inte kan slå upp .local-namn."
+        }
+      },
+      "zeroconf_confirm": {
+        "description": "Vill du lägga till hubben {name} på {host}?"
+      },
+      "reconfigure": {
+        "description": "Ändra hubbens adress.",
+        "data": {
+          "host": "Värd"
+        },
+        "data_description": {
+          "host": "Hubbens värdnamn eller IP-adress, till exempel usb-hub.local eller 192.168.1.50. Använd IP-adressen om Home Assistant inte kan slå upp .local-namn."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Det gick inte att ansluta",
+      "not_a_hub": "Enheten svarade, men den verkar inte vara en UM Smart USB Hub.",
+      "unknown": "Oväntat fel"
+    },
+    "abort": {
+      "already_configured": "Enheten är redan konfigurerad",
+      "reconfigure_successful": "Hubben konfigurerades om",
+      "wrong_device": "Adressen tillhör en annan hubb.",
+      "not_ipv4_address": "Endast IPv4-adresser stöds.",
+      "cannot_connect": "Det gick inte att ansluta",
+      "not_a_hub": "Enheten svarade, men den verkar inte vara en UM Smart USB Hub.",
+      "unknown": "Oväntat fel"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "scan_interval": "Avläsningsintervall"
+        },
+        "data_description": {
+          "scan_interval": "Hur ofta portarnas och hubbens värden läses av, i sekunder."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "main_5v": {
+        "name": "Huvudmatning 5V"
+      },
+      "upstream_5v": {
+        "name": "Uppströms 5V"
+      },
+      "port_fault": {
+        "name": "Portfel"
+      },
+      "clock_synced": {
+        "name": "Klockan synkad"
+      },
+      "hardware_problem": {
+        "name": "Maskinvaruproblem"
+      },
+      "connected": {
+        "name": "Enhet ansluten"
+      },
+      "overcurrent": {
+        "name": "Överström"
+      }
+    },
+    "button": {
+      "all_ports_on": {
+        "name": "Alla portar på"
+      },
+      "all_ports_off": {
+        "name": "Alla portar av"
+      },
+      "detect_location": {
+        "name": "Hitta plats"
+      },
+      "power_cycle": {
+        "name": "Slå av och på"
+      }
+    },
+    "number": {
+      "led_brightness": {
+        "name": "Lysdiodernas ljusstyrka"
+      },
+      "utc_offset": {
+        "name": "UTC-förskjutning"
+      }
+    },
+    "select": {
+      "power_mode": {
+        "name": "Strömläge",
+        "state": {
+          "manual": "Manuellt",
+          "boot": "På vid start",
+          "connect": "På när en enhet är ansluten"
+        }
+      },
+      "averaging": {
+        "name": "Medelvärdesbildning",
+        "state": {
+          "0": "Av",
+          "2": "2 mätvärden",
+          "4": "4 mätvärden",
+          "8": "8 mätvärden",
+          "16": "16 mätvärden"
+        }
+      },
+      "button_press": {
+        "name": "Hubbens knapp, enkeltryck",
+        "state": {
+          "none": "Gör ingenting",
+          "toggle_ports": "Växla varje port mellan av och på",
+          "all_on": "Alla portar på",
+          "all_off": "Alla portar av",
+          "cycle_ports": "Starta om påslagna portar",
+          "toggle_leds": "Tänd / släck portarnas lysdioder",
+          "toggle_s3_usb": "Anslut / koppla från ESP32-S3 USB"
+        }
+      },
+      "button_double_press": {
+        "name": "Hubbens knapp, dubbeltryck",
+        "state": {
+          "none": "Gör ingenting",
+          "toggle_ports": "Växla varje port mellan av och på",
+          "all_on": "Alla portar på",
+          "all_off": "Alla portar av",
+          "cycle_ports": "Starta om påslagna portar",
+          "toggle_leds": "Tänd / släck portarnas lysdioder",
+          "toggle_s3_usb": "Anslut / koppla från ESP32-S3 USB"
+        }
+      },
+      "button_long_press": {
+        "name": "Hubbens knapp, långt tryck",
+        "state": {
+          "none": "Gör ingenting",
+          "toggle_ports": "Växla varje port mellan av och på",
+          "all_on": "Alla portar på",
+          "all_off": "Alla portar av",
+          "cycle_ports": "Starta om påslagna portar",
+          "toggle_leds": "Tänd / släck portarnas lysdioder",
+          "toggle_s3_usb": "Anslut / koppla från ESP32-S3 USB"
+        }
+      }
+    },
+    "sensor": {
+      "total_current": {
+        "name": "Total ström"
+      },
+      "total_power": {
+        "name": "Total effekt"
+      },
+      "ports_powered": {
+        "name": "Påslagna portar"
+      },
+      "ports_occupied": {
+        "name": "Upptagna portar"
+      },
+      "ports_faulted": {
+        "name": "Portar med fel"
+      },
+      "reset_reason": {
+        "name": "Orsak till omstart",
+        "state": {
+          "poweron": "Strömmen slogs på",
+          "sw": "Omstart från programvaran",
+          "usb": "USB-återställning",
+          "panic": "Programkrasch",
+          "task_wdt": "Watchdog för uppgift",
+          "int_wdt": "Watchdog för avbrott",
+          "wdt": "Watchdog",
+          "brownout": "Underspänning",
+          "pwr_glitch": "Störning i strömmen",
+          "ext": "Extern återställning",
+          "deepsleep": "Djupsömn",
+          "jtag": "JTAG",
+          "efuse": "eFuse",
+          "cpu_lockup": "Processorn låste sig",
+          "sdio": "SDIO",
+          "unknown": "Okänd"
+        }
+      },
+      "wifi_signal": {
+        "name": "WiFi-signal"
+      },
+      "ip_address": {
+        "name": "IP-adress"
+      },
+      "ssid": {
+        "name": "SSID"
+      },
+      "heap_free": {
+        "name": "Ledigt minne"
+      },
+      "last_restart": {
+        "name": "Senaste omstart"
+      },
+      "led_state": {
+        "name": "Lysdiodens status",
+        "state": {
+          "off": "Av",
+          "blue": "Enhet ansluten, strömmen av",
+          "green": "Strömmen på, enhet ansluten",
+          "pulse": "Strömmen på, ingen enhet",
+          "pink": "Huvudmatning saknas, enhet ansluten",
+          "pinkpulse": "Huvudmatning saknas, ingen enhet",
+          "fault": "Överström"
+        }
+      },
+      "schedule_rules": {
+        "name": "Aktiva schemaregler"
+      },
+      "next_schedule": {
+        "name": "Nästa schemalagda åtgärd"
+      }
+    },
+    "switch": {
+      "leds": {
+        "name": "Lysdioder"
+      },
+      "esphome_api": {
+        "name": "ESPHome API"
+      },
+      "s3_usb": {
+        "name": "ESP32-S3 USB"
+      },
+      "s3_usb_disconnect_on_boot": {
+        "name": "Koppla från ESP32-S3 USB vid start"
+      }
+    },
+    "text": {
+      "port_name": {
+        "name": "Namn"
+      }
+    }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Det gick inte att hämta data från hubben: {error}"
+    },
+    "communication_error": {
+      "message": "Fel vid kommunikation med hubben: {error}"
+    },
+    "unexpected_settings": {
+      "message": "Hubben returnerade oväntade inställningar."
+    },
+    "setting_not_applied": {
+      "message": "Hubben genomförde inte ändringen av {setting}."
+    },
+    "schedule_rejected": {
+      "message": "Hubben godkände inte det nya schemat för port {port}. Ingenting sparades."
+    }
+  },
+  "selector": {
+    "weekday": {
+      "options": {
+        "sun": "Söndag",
+        "mon": "Måndag",
+        "tue": "Tisdag",
+        "wed": "Onsdag",
+        "thu": "Torsdag",
+        "fri": "Fredag",
+        "sat": "Lördag"
+      }
+    },
+    "schedule_mode": {
+      "options": {
+        "off": "Av vid tid",
+        "on": "På vid tid",
+        "on_for": "På under en tid",
+        "on_until": "På till tid",
+        "on_every": "Upprepa"
+      }
+    }
+  },
+  "services": {
+    "power_cycle": {
+      "name": "Slå av och på",
+      "description": "Slår av en port, väntar och slår på den igen.",
+      "fields": {
+        "off_time": {
+          "name": "Tid avslagen",
+          "description": "Hur länge porten är avslagen, i sekunder."
+        }
+      }
+    },
+    "get_schedule": {
+      "name": "Hämta schema",
+      "description": "Returnerar det schema som hubben har sparat för en port."
+    },
+    "clear_schedule": {
+      "name": "Rensa schema",
+      "description": "Tar bort alla schemaregler från en port."
+    },
+    "set_schedule": {
+      "name": "Ange schema",
+      "description": "Ersätter en ports schema på hubben. De andra portarna ändras inte.",
+      "fields": {
+        "entries": {
+          "name": "Regler",
+          "description": "Lista med regler. Varje regel har days, time och mode, och kan även ha duration, until, every, all_day, once och enabled."
+        }
+      }
+    },
+    "add_schedule_entry": {
+      "name": "Lägg till schemaregel",
+      "description": "Lägger till en regel i en ports schema på hubben.",
+      "fields": {
+        "days": {
+          "name": "Dagar",
+          "description": "Veckodagar som regeln gäller."
+        },
+        "time": {
+          "name": "Tid",
+          "description": "När regeln utlöses (hubbens lokala tid). För en upprepad regel som inte gäller hela dagen är det starttiden."
+        },
+        "mode": {
+          "name": "Läge",
+          "description": "Vad regeln gör."
+        },
+        "duration": {
+          "name": "Varaktighet",
+          "description": "Antal minuter på, för ”På under en tid” och för varje gång med ”Upprepa”."
+        },
+        "until": {
+          "name": "Till",
+          "description": "Sluttid för ”På till tid”, eller för en ”Upprepa”-regel som inte gäller hela dagen."
+        },
+        "every": {
+          "name": "Intervall",
+          "description": "Antal minuter mellan gångerna för ”Upprepa” (minst 30)."
+        },
+        "all_day": {
+          "name": "Hela dagen",
+          "description": "För ”Upprepa”: upprepa hela dagen, eller bara mellan Tid och Till."
+        },
+        "once": {
+          "name": "En gång",
+          "description": "Kör regeln nästa gång den infaller och inaktivera den sedan."
+        },
+        "enabled": {
+          "name": "Aktiverad",
+          "description": "Inaktiverade regler sparas men används inte."
+        }
+      }
+    }
+  }
+}

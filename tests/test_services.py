@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 from unittest.mock import patch
 
-from homeassistant.const import ATTR_ENTITY_ID
+from homeassistant.const import ATTR_DEVICE_ID, ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceNotSupported
 import pytest
@@ -186,6 +186,25 @@ async def test_power_cycle(
     sleep.assert_awaited_once_with(2)
     posts = [dict(c[1].query) for c in mock_hub.mock_calls if c[0] == "POST"]
     assert posts == [{"n": "3", "on": "0"}, {"n": "3", "on": "1"}]
+
+
+async def test_action_on_hub_device_reaches_all_ports(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    mock_hub: AiohttpClientMocker,
+) -> None:
+    """The hub's device as target means every port (README, Actions)."""
+    mock_hub.post(f"{BASE}/port", json=load("status"))
+    with patch("custom_components.um_smart_usb_hub.coordinator.asyncio.sleep"):
+        await hass.services.async_call(
+            DOMAIN,
+            "power_cycle",
+            {ATTR_DEVICE_ID: setup_integration.runtime_data.hub_device_id},
+            blocking=True,
+        )
+    posts = [dict(c[1].query) for c in mock_hub.mock_calls if c[0] == "POST"]
+    for on in ("0", "1"):
+        assert sorted(p["n"] for p in posts if p["on"] == on) == list("123456")
 
 
 async def test_action_rejects_non_port_switch(

@@ -9,7 +9,7 @@ on-hub schedules.
 
 - Local polling, no cloud, no extra Python packages
 - Found automatically on your network (zeroconf), or added by host name/IP
-- One device for the hub, plus one sub-device per port, named after the port's
+- One device for the hub, plus one child device per port, named after the port's
   name on the hub
 - Hub firmware 2.3.0 or newer is recommended. Discovery, the ESP32-S3 USB switch,
   the Reboot button and the user button settings need it. Older firmware works
@@ -107,9 +107,9 @@ You can also set it up manually:
 
 <img src="docs/images/port_device.png" alt="Port 1 device page with a device plugged in" width="320">
 
-Entities that use a standard Home Assistant name (Voltage, Current, Power,
-Temperature, Humidity, Identify) follow your Home Assistant language, which is
-why some labels in the screenshots are in Swedish.
+The integration is translated to English and Swedish, and follows your Home
+Assistant language. The tables here use the English names. Some labels in the
+screenshots are in Swedish.
 
 The port power sensors report mW and can be used as the source for a
 [Riemann sum integral](https://www.home-assistant.io/integrations/integration/)
@@ -118,6 +118,8 @@ helper if you want energy (kWh) in the Energy dashboard.
 ## Actions
 
 Every action targets one or more **port switches** (or port devices).
+
+> **Targeting the hub device targets all six ports.** The ports are child devices of the hub, so an action on the hub's device applies to every port. That goes for the actions below and for Home Assistant's own, such as `switch.turn_off`. The same can happen when you target the hub's area, because ports without an area of their own follow the hub's. Pick the port itself to change only one.
 
 | Action | What it does |
 |---|---|
@@ -183,6 +185,15 @@ target:
   entity_id: switch.smart_usb_hub_port_3
 response_variable: schedule
 ```
+
+## Upgrading from 0.2.0 or older
+
+The ports used to be separate devices and are now child devices of the hub. Existing ports are converted the first time the new version starts:
+
+- Device IDs, entity IDs, areas, labels and names you've set yourself are kept.
+- Port devices are now called **Port 1** instead of **Smart USB Hub Port 1**, and their entities' names change in the same way. Check voice commands and templates that use the old names.
+- Actions that target the hub's device now reach all six ports, see [Actions](#actions).
+- To go back to 0.2.0 or older, delete the integration entry first and add it again afterwards. The old version can't use the converted port devices.
 
 ## Using it together with ESPHome
 
