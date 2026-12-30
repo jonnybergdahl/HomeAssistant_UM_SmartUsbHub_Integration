@@ -49,7 +49,7 @@ No restart is needed. Home Assistant goes straight to the setup flow described b
 
 The hub is discovered automatically and shows up under **Settings** > **Devices & services** as a discovered device. Select **Add** to set it up.
 
-> Discovery needs hub firmware 2.3.0 or newer. With older firmware, set the hub up as below.
+> Discovery needs hub firmware 2.3.0 or newer. With older firmware, set the hub up as below. If you have more than one hub on older firmware, first give them different host names on their own web pages: older firmware doesn't report a MAC address, so the host name is the only way to tell them apart.
 
 Otherwise, click the button to add a UM Smart USB Hub to Home Assistant.
 

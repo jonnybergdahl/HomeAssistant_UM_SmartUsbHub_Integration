@@ -9,10 +9,12 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 
+from .const import CONF_ID_PREFIX
 from .coordinator import UsbHubConfigEntry
 
 TO_REDACT = {
     CONF_HOST,
+    CONF_ID_PREFIX,
     "ssid",
     "ip",
     "iso",

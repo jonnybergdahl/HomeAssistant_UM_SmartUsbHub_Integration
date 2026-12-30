@@ -103,6 +103,8 @@ async def test_upgrade_adds_entities_without_reload(
     assert hass.states.get(S3_ON_BOOT).state == STATE_OFF
     assert hass.states.get(REBOOT) is not None
     assert hass.states.get(SINGLE).state == "toggle_ports"
+    # The new firmware reports the MAC address, which now identifies the hub.
+    assert config_entry.unique_id == "aa:bb:cc:dd:ee:ff"
     # No reload: the same coordinator, and existing entities never changed state.
     assert config_entry.runtime_data is coordinator
     assert hass.states.get("switch.smart_usb_hub_port_1").last_changed == (

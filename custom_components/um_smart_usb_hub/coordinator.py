@@ -25,6 +25,7 @@ from .api import (
     UsbHubError,
 )
 from .const import (
+    CONF_ID_PREFIX,
     CONF_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
@@ -33,6 +34,14 @@ from .const import (
 )
 
 type UsbHubConfigEntry = ConfigEntry[UsbHubCoordinator]
+
+
+def has_mac_unique_id(entry: ConfigEntry) -> bool:
+    """Whether the entry is identified by MAC address rather than host name.
+
+    The hub allows no colons in its host name.
+    """
+    return ":" in (entry.unique_id or "")
 
 
 @dataclass(slots=True)
@@ -77,9 +86,14 @@ class UsbHubCoordinator(DataUpdateCoordinator[UsbHubData]):
         self.hub_device_id: str
 
     @property
-    def hostname(self) -> str:
-        """Stable identifier of the hub (also the config entry unique id)."""
-        return self.config_entry.unique_id or self.config_entry.entry_id
+    def id_prefix(self) -> str:
+        """Prefix of the entity unique ids and device identifiers.
+
+        The config entry's unique id, except for entries added before that was
+        the MAC address: they keep the host name they were added with.
+        """
+        entry = self.config_entry
+        return entry.data.get(CONF_ID_PREFIX) or entry.unique_id or entry.entry_id
 
     async def _async_update_data(self) -> UsbHubData:
         try:

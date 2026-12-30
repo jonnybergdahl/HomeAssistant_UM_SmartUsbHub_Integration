@@ -14,6 +14,9 @@ MODEL: Final = "Smart USB Hub 6"
 
 DEFAULT_HOST: Final = "usb-hub.local"
 CONF_SCAN_INTERVAL: Final = "scan_interval"
+# Prefix of the entity unique ids and device identifiers, for entries whose
+# own unique id changed from the hub's host name to its MAC address.
+CONF_ID_PREFIX: Final = "id_prefix"
 DEFAULT_SCAN_INTERVAL: Final = 5
 MIN_SCAN_INTERVAL: Final = 2
 MAX_SCAN_INTERVAL: Final = 60

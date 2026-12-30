@@ -11,7 +11,9 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_HOST
 from homeassistant.core import callback
+from homeassistant.data_entry_flow import AbortFlow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.device_registry import format_mac
 from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
@@ -22,6 +24,7 @@ import voluptuous as vol
 
 from .api import HubInfo, UsbHubClient, UsbHubConnectionError, UsbHubError
 from .const import (
+    CONF_ID_PREFIX,
     CONF_SCAN_INTERVAL,
     DEFAULT_HOST,
     DEFAULT_SCAN_INTERVAL,
@@ -30,7 +33,7 @@ from .const import (
     MAX_SCAN_INTERVAL,
     MIN_SCAN_INTERVAL,
 )
-from .coordinator import UsbHubConfigEntry
+from .coordinator import UsbHubConfigEntry, has_mac_unique_id
 
 
 class UsbHubConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -68,6 +71,41 @@ class UsbHubConfigFlow(ConfigFlow, domain=DOMAIN):
             return None, "not_a_hub"
         return hub, None
 
+    async def _async_identify(
+        self, hub: HubInfo, host: str, *, raise_on_progress: bool = True
+    ) -> None:
+        """Set the flow's unique id; abort if the hub is already configured.
+
+        The MAC address identifies a hub. Firmware before 2.3.0 doesn't report
+        it, which leaves the host name. Every hub ships with the same one, so a
+        match on it never changes the address of an existing entry: that could
+        point the entry at another hub.
+        """
+        if hub.mac:
+            await self.async_set_unique_id(
+                format_mac(hub.mac), raise_on_progress=raise_on_progress
+            )
+            self._abort_if_unique_id_configured(updates={CONF_HOST: host})
+        else:
+            await self.async_set_unique_id(
+                hub.hostname, raise_on_progress=raise_on_progress
+            )
+            self._abort_if_unique_id_configured()
+
+        for entry in self._async_current_entries():
+            if hub.mac:
+                # The same hub, in an entry that hasn't got its MAC address yet.
+                same = (
+                    not has_mac_unique_id(entry)
+                    and entry.unique_id == hub.hostname
+                    and entry.data.get(CONF_HOST) == host
+                )
+            else:
+                # Its entities would get the same unique ids as this entry's.
+                same = entry.data.get(CONF_ID_PREFIX) == hub.hostname
+            if same:
+                raise AbortFlow("already_configured")
+
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -77,8 +115,8 @@ class UsbHubConfigFlow(ConfigFlow, domain=DOMAIN):
             host = user_input[CONF_HOST].strip()
             hub, error = await self._async_validate(host)
             if hub is not None:
-                await self.async_set_unique_id(hub.hostname)
-                self._abort_if_unique_id_configured(updates={CONF_HOST: host})
+                # A discovery of this hub may be waiting for confirmation.
+                await self._async_identify(hub, host, raise_on_progress=False)
                 return self.async_create_entry(title=hub.name, data={CONF_HOST: host})
             errors["base"] = error or "unknown"
 
@@ -101,8 +139,7 @@ class UsbHubConfigFlow(ConfigFlow, domain=DOMAIN):
         hub, error = await self._async_validate(host)
         if hub is None:
             return self.async_abort(reason=error or "unknown")
-        await self.async_set_unique_id(hub.hostname)
-        self._abort_if_unique_id_configured(updates={CONF_HOST: host})
+        await self._async_identify(hub, host)
         self._host = host
         self._hub = hub
         self.context["title_placeholders"] = {"name": hub.name}
@@ -115,6 +152,8 @@ class UsbHubConfigFlow(ConfigFlow, domain=DOMAIN):
         assert self._hub is not None
         assert self._host is not None
         if user_input is not None:
+            # An entry can have got this MAC address since the discovery.
+            self._abort_if_unique_id_configured()
             return self.async_create_entry(
                 title=self._hub.name, data={CONF_HOST: self._host}
             )
@@ -134,7 +173,18 @@ class UsbHubConfigFlow(ConfigFlow, domain=DOMAIN):
             host = user_input[CONF_HOST].strip()
             hub, error = await self._async_validate(host)
             if hub is not None:
-                await self.async_set_unique_id(hub.hostname)
+                if has_mac_unique_id(entry):
+                    unique_id = format_mac(hub.mac) if hub.mac else hub.hostname
+                else:
+                    if hub.mac:
+                        # Setup changes the entry to this MAC address, so it
+                        # must not belong to another entry.
+                        await self.async_set_unique_id(
+                            format_mac(hub.mac), raise_on_progress=False
+                        )
+                        self._abort_if_unique_id_configured()
+                    unique_id = hub.hostname
+                await self.async_set_unique_id(unique_id, raise_on_progress=False)
                 self._abort_if_unique_id_mismatch(reason="wrong_device")
                 return self.async_update_reload_and_abort(
                     entry, data_updates={CONF_HOST: host}

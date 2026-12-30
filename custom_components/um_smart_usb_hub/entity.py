@@ -65,7 +65,7 @@ def hub_device_fields(coordinator: UsbHubCoordinator) -> dict[str, Any]:
     """
     hub = coordinator.data.hub
     fields: dict[str, Any] = {
-        "identifiers": {(DOMAIN, coordinator.hostname)},
+        "identifiers": {(DOMAIN, coordinator.id_prefix)},
         "name": hub.name,
         "manufacturer": MANUFACTURER,
         "model": MODEL,
@@ -99,7 +99,7 @@ def port_device_identifier(coordinator: UsbHubCoordinator, n: int) -> tuple[str,
     `via_device_id`: Home Assistant finds those by it and converts them to
     child devices with their device ids kept.
     """
-    return (DOMAIN, f"{coordinator.hostname}_port{n}")
+    return (DOMAIN, f"{coordinator.id_prefix}_port{n}")
 
 
 def port_device_info(coordinator: UsbHubCoordinator, n: int) -> ChildDeviceInfo:
@@ -119,7 +119,7 @@ class UsbHubEntity(CoordinatorEntity[UsbHubCoordinator]):
     def __init__(self, coordinator: UsbHubCoordinator, key: str) -> None:
         """Initialise the entity."""
         super().__init__(coordinator)
-        self._attr_unique_id = f"{coordinator.hostname}_{key}"
+        self._attr_unique_id = f"{coordinator.id_prefix}_{key}"
         self._attr_device_info = hub_device_info(coordinator)
 
 
@@ -132,7 +132,7 @@ class UsbHubPortEntity(CoordinatorEntity[UsbHubCoordinator]):
         """Initialise the entity."""
         super().__init__(coordinator)
         self.port_number = n
-        self._attr_unique_id = f"{coordinator.hostname}_port{n}_{key}"
+        self._attr_unique_id = f"{coordinator.id_prefix}_port{n}_{key}"
         self._attr_device_info = port_device_info(coordinator, n)
 
     @property

@@ -4,17 +4,18 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.const import ATTR_ENTITY_ID, STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMocker,
     AiohttpClientMockResponse,
 )
 
-from custom_components.um_smart_usb_hub.const import DOMAIN
+from custom_components.um_smart_usb_hub.const import CONF_ID_PREFIX, DOMAIN
 from custom_components.um_smart_usb_hub.diagnostics import (
     async_get_config_entry_diagnostics,
 )
@@ -337,3 +338,47 @@ async def test_mac_links_device(
         if (DOMAIN, "usb-hub") in d.identifiers
     ]
     assert devices[0].connections == {(dr.CONNECTION_NETWORK_MAC, "98:a3:16:c8:d3:24")}
+
+
+async def test_existing_entry_gets_mac_and_keeps_entities(
+    hass: HomeAssistant, setup_integration: MockConfigEntry
+) -> None:
+    """An entry added with the host name changes id; its entities don't."""
+    assert setup_integration.unique_id == "aa:bb:cc:dd:ee:ff"
+    assert setup_integration.data[CONF_ID_PREFIX] == "usb-hub"
+
+    def ids() -> tuple[set[str], set[tuple[str, str]]]:
+        entities = er.async_entries_for_config_entry(
+            er.async_get(hass), setup_integration.entry_id
+        )
+        return (
+            {device_id for e in entities if (device_id := e.device_id)},
+            {(e.entity_id, e.unique_id) for e in entities},
+        )
+
+    before = ids()
+    assert all(unique_id.startswith("usb-hub_") for _, unique_id in before[1])
+    assert await hass.config_entries.async_reload(setup_integration.entry_id)
+    await hass.async_block_till_done()
+    assert ids() == before
+    assert setup_integration.data[CONF_ID_PREFIX] == "usb-hub"
+
+
+async def test_hub_set_up_twice_keeps_ids(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    mock_hub: AiohttpClientMocker,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Two entries never get the same MAC address."""
+    MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="aa:bb:cc:dd:ee:ff",
+        data={},
+        disabled_by=ConfigEntryDisabler.USER,
+    ).add_to_hass(hass)
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert config_entry.unique_id == "usb-hub"
+    assert "is set up twice" in caplog.text
